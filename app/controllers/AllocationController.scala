@@ -1,11 +1,13 @@
 package controllers
 
+import com.typesafe.config.ConfigFactory
+
 import javax.inject._
 import play.api.mvc._
 
 import scala.concurrent.{ExecutionContext, Future}
 import repository.{AllocationRepository, EmployeeRepository, EquipmentRepository}
-import model.{ AllocationCreateRequest, AllocationCreatedEvent, AllocationReturnRequest, AllocationReturnedEvent, Condition, Role}
+import model.{AllocationCreateRequest, AllocationCreatedEvent, AllocationReturnRequest, AllocationReturnedEvent, Condition, Role}
 import security.RBAC
 import model.AllocationModels._
 import play.api.libs.json._
@@ -17,7 +19,7 @@ import java.time.Instant
 
 @Singleton
 class  AllocationController @Inject()(ws: WSClient, cc: ControllerComponents, repo: AllocationRepository, employeeRepo: EmployeeRepository, equipmentRepo: EquipmentRepository, secured: RBAC)(implicit ec: ExecutionContext) extends AbstractController(cc) {
-
+  private val kafkaProducer = ConfigFactory.load().getString("kafka.producer")
   def getAll: Action[AnyContent] =
     secured.WithRole(List(Role.SYSTEM_ADMIN, Role.RECEPTION_STAFF)).async { implicit request =>
       repo.findAll().map(list => Ok(Json.toJson(list)))
@@ -53,7 +55,7 @@ class  AllocationController @Inject()(ws: WSClient, cc: ControllerComponents, re
                 equipment <- equipmentRepo.findById(req.equipmentId).map(_.get)
                 equipmentType <- equipmentRepo.getEquipmentTypeById(equipment.typeId).map(_.get)
 
-                _ <- ws.url("http://localhost:8082/produce-events")
+                _ <- ws.url(s"http://${kafkaProducer}/produce-events")
                   .post(
                     Json.toJson(
                       AllocationCreatedEvent(
@@ -94,7 +96,7 @@ class  AllocationController @Inject()(ws: WSClient, cc: ControllerComponents, re
                 equipmentType <- equipmentRepo.getEquipmentTypeById(equipment.typeId).map(_.get)
 
                 // Send event
-                _ <- ws.url("http://localhost:8082/produce-events")
+                _ <- ws.url(s"http://${kafkaProducer}/produce-events")
                   .post(
                     Json.toJson(
                       AllocationReturnedEvent(

@@ -1,5 +1,6 @@
 package scheduler
 
+import com.typesafe.config.ConfigFactory
 import org.apache.pekko.actor.ActorSystem
 
 import javax.inject._
@@ -31,6 +32,8 @@ class OverdueScheduler @Inject()(
   ) { () =>
     checkOverdue()
   }
+
+  private val kafkaProducer = ConfigFactory.load().getString("kafka.producer")
 
   // ======================================================
   // MAIN SCHEDULER LOGIC
@@ -103,7 +106,7 @@ class OverdueScheduler @Inject()(
           overdueAt = allocation.expectedReturnAt,
         )
 
-        ws.url("http://localhost:8082/produce-events")
+        ws.url(s"http://${kafkaProducer}/produce-events")
           .post(Json.toJson(event))
           .map(_ => ())
       }
