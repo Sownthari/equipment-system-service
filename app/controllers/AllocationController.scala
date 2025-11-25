@@ -55,7 +55,7 @@ class  AllocationController @Inject()(ws: WSClient, cc: ControllerComponents, re
                 equipment <- equipmentRepo.findById(req.equipmentId).map(_.get)
                 equipmentType <- equipmentRepo.getEquipmentTypeById(equipment.typeId).map(_.get)
 
-                _ <- ws.url(s"http://${kafkaProducer}/produce-events")
+                _ <- ws.url(s"http://${kafkaProducer}:8082/produce-events")
                   .post(
                     Json.toJson(
                       AllocationCreatedEvent(
@@ -96,7 +96,7 @@ class  AllocationController @Inject()(ws: WSClient, cc: ControllerComponents, re
                 equipmentType <- equipmentRepo.getEquipmentTypeById(equipment.typeId).map(_.get)
 
                 // Send event
-                _ <- ws.url(s"http://${kafkaProducer}/produce-events")
+                _ <- ws.url(s"http://${kafkaProducer}:8082/produce-events")
                   .post(
                     Json.toJson(
                       AllocationReturnedEvent(

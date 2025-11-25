@@ -106,7 +106,7 @@ class OverdueScheduler @Inject()(
           overdueAt = allocation.expectedReturnAt,
         )
 
-        ws.url(s"http://${kafkaProducer}/produce-events")
+        ws.url(s"http://${kafkaProducer}:8082/produce-events")
           .post(Json.toJson(event))
           .map(_ => ())
       }
